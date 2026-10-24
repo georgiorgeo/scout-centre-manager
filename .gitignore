@@ -1,0 +1,20 @@
+# Build output (Maven puts compiled code here)
+target/
+
+# IDE settings - personal, not part of the project
+.idea/
+*.iml
+.vscode/
+
+# Browser part (later): downloaded libraries and build output
+node_modules/
+dist/
+
+# Secret and local settings -- NEVER commit these
+.env
+application-local.*
+
+# Operating System and log files
+Thumbs.db
+.DS_Store
+*.log

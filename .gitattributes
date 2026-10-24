@@ -1,0 +1,14 @@
+# Text files are stored with Linux line endings (LF)
+* text=auto eol=lf
+
+# Windows scripts need Windows line endings (CRLF) to run
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files - Git must never change them
+*.png binary
+*.jpg binary
+*.pdf binary
+*.xlsx binary
+*.jar binary
+
