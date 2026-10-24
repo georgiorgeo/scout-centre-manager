@@ -1,6 +1,6 @@
-# Scout Center Manager
+# Scout Centre Manager
 
-Management app for scout centers: equipment inventory, bookings and yearly planning.
+Management app for scout centres: equipment inventory, bookings and yearly planning.
 First used at Π.Κ. Φλαμπουραρίου «Αρκουδόρεμα» (ΣΕΠ).
 
 ## Status
