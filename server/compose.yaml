@@ -1,0 +1,9 @@
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      - 'POSTGRES_DB=scoutcentre'
+      - 'POSTGRES_PASSWORD=devpassword'
+      - 'POSTGRES_USER=scoutcentre'
+    ports:
+      - '5432'
