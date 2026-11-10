@@ -1,0 +1,158 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { ApiError, get, post } from './api'
+import { el } from './el'
+import CountPage from './inventory/CountPage'
+import CountsPage from './inventory/CountsPage'
+import ImportPage from './inventory/ImportPage'
+import InventoryPage from './inventory/InventoryPage'
+import ItemPage from './inventory/ItemPage'
+import { dismissRejected, useSyncStatus } from './offline'
+import type { Me, Membership } from './types'
+
+const ME_KEY = 'me'
+
+interface Centre {
+  me: Me
+  centre: Membership
+  /** Address prefix of everything that belongs to this centre. */
+  base: string
+  isLeader: boolean
+}
+
+const CentreContext = createContext<Centre | null>(null)
+
+export function useCentre(): Centre {
+  const value = useContext(CentreContext)
+  if (!value) throw new Error('No centre')
+  return value
+}
+
+type Session = { state: 'loading' } | { state: 'signedOut' } | { state: 'unreachable' } | { state: 'ready'; me: Me }
+
+export default function App() {
+  const [session, setSession] = useState<Session>({ state: 'loading' })
+
+  const check = () => {
+    setSession({ state: 'loading' })
+    get<Me>('/api/me')
+      .then((me) => {
+        localStorage.setItem(ME_KEY, JSON.stringify(me))
+        setSession({ state: 'ready', me })
+      })
+      .catch((e) => {
+        if (e instanceof ApiError) {
+          localStorage.removeItem(ME_KEY)
+          setSession({ state: 'signedOut' })
+          return
+        }
+        // No signal: carry on as the person who last signed in on this device.
+        const saved = localStorage.getItem(ME_KEY)
+        setSession(saved ? { state: 'ready', me: JSON.parse(saved) } : { state: 'unreachable' })
+      })
+  }
+  useEffect(check, [])
+
+  if (session.state === 'loading') return <p className="notice">{el.common.loading}</p>
+  if (session.state === 'unreachable') {
+    return (
+      <main className="gate">
+        <h1>{el.appName}</h1>
+        <p>{el.login.offline}</p>
+        <button className="primary" onClick={check}>
+          {el.login.retry}
+        </button>
+      </main>
+    )
+  }
+  if (session.state === 'signedOut') {
+    return (
+      <main className="gate">
+        <h1>{el.appName}</h1>
+        <p>{el.login.explain}</p>
+        <a className="button primary" href="/login">
+          {el.login.button}
+        </a>
+      </main>
+    )
+  }
+  const centre = session.me.memberships[0]
+  if (!centre) {
+    return (
+      <main className="gate">
+        <h1>{el.appName}</h1>
+        <p>{el.login.noCentre}</p>
+      </main>
+    )
+  }
+  const value: Centre = {
+    me: session.me,
+    centre,
+    base: `/api/centres/${centre.centreId}`,
+    isLeader: centre.role === 'LEADER',
+  }
+  return (
+    <CentreContext.Provider value={value}>
+      <Shell />
+    </CentreContext.Provider>
+  )
+}
+
+function Shell() {
+  const { centre, me } = useCentre()
+  const sync = useSyncStatus()
+
+  const logout = async () => {
+    localStorage.removeItem(ME_KEY)
+    await post('/logout').catch(() => undefined)
+    location.assign('/')
+  }
+
+  return (
+    <div className="shell">
+      <header className="top">
+        <div className="top-title">
+          <strong>{centre.centreName}</strong>
+          <span>{me.displayName}</span>
+        </div>
+        {(!sync.online || sync.waiting > 0) && (
+          <div className="sync" role="status">
+            {!sync.online && <span className="sync-offline">{el.sync.offline}</span>}
+            {sync.waiting > 0 && <span>{el.sync.waiting(sync.waiting)}</span>}
+          </div>
+        )}
+        <button className="quiet" onClick={logout}>
+          {el.login.logout}
+        </button>
+      </header>
+
+      {sync.rejected.length > 0 && (
+        <div className="rejected" role="alert">
+          <strong>{el.sync.rejectedTitle}</strong>
+          <ul>
+            {sync.rejected.map((r, i) => (
+              <li key={i}>{r.message}</li>
+            ))}
+          </ul>
+          <button onClick={dismissRejected}>{el.sync.dismiss}</button>
+        </div>
+      )}
+
+      <main className="page">
+        <Routes>
+          <Route path="/" element={<Navigate to="/inventory" replace />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/inventory/items/:id" element={<ItemPage />} />
+          <Route path="/inventory/counts" element={<CountsPage />} />
+          <Route path="/inventory/counts/:id" element={<CountPage />} />
+          <Route path="/inventory/import" element={<ImportPage />} />
+          <Route path="*" element={<Navigate to="/inventory" replace />} />
+        </Routes>
+      </main>
+
+      <nav className="tabs" aria-label={el.appName}>
+        <NavLink to="/inventory">{el.nav.inventory}</NavLink>
+      </nav>
+    </div>
+  )
+}
