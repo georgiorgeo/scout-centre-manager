@@ -21,6 +21,9 @@ export default function BookingsPage() {
       <div className="page-head">
         <h1>{el.bookings.title}</h1>
         <div className="actions">
+          <Link className="button" to={`/bookings/statistics?year=${year}`}>
+            {el.bookings.statistics}
+          </Link>
           <Link className="button primary" to="/bookings/new">
             {el.bookings.newBooking}
           </Link>

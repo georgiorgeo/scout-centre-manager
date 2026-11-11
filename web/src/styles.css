@@ -917,6 +917,133 @@ progress {
   min-width: 9rem;
 }
 
+/* ---- printed forms: a sheet of A4 on screen, plain paper when printed ---- */
+
+.sheet {
+  background: #fff;
+  color: #000;
+  max-width: 42rem;
+  padding: clamp(1.25rem, 5vw, 2.75rem);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 0 var(--rule);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.sheet-title {
+  font-size: 1.15rem;
+  font-weight: 680;
+  text-align: center;
+  margin: 1rem 0 1.75rem;
+  letter-spacing: 0;
+}
+
+.sheet-right {
+  text-align: right;
+  margin: 0;
+}
+
+.sheet-points {
+  padding-left: 1.2rem;
+}
+
+.sheet-points li {
+  margin-bottom: 0.6rem;
+}
+
+.blank {
+  display: inline-block;
+  min-width: 12rem;
+  border-bottom: 1px dotted #000;
+}
+
+.sheet-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+}
+
+.sheet-fields dt::after {
+  content: ':';
+}
+
+.sheet-fields dd {
+  margin: 0;
+}
+
+.sheet-label {
+  margin: 1.25rem 0 0.35rem;
+  font-weight: 600;
+}
+
+.sheet-lines {
+  min-height: 4.5em;
+  margin: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.5em - 1px), #000 calc(1.5em - 1px), #000 1.5em);
+  line-height: 1.5em;
+}
+
+.tick {
+  margin-right: 1.25rem;
+  white-space: nowrap;
+}
+
+.sheet-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.sheet-table th,
+.sheet-table td {
+  border: 1px solid currentColor;
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+}
+
+.sheet-table tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+
+.sheet-sign {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  margin-top: 2.5rem;
+}
+
+.sheet-sign p:last-child {
+  text-align: center;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin: 1rem 0 2rem;
+}
+
+.totals div {
+  display: grid;
+}
+
+.totals b {
+  font-size: var(--step-3);
+  font-weight: 680;
+  line-height: 1.1;
+}
+
+.totals span {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.page h2 + .table-wrap {
+  margin: 0.5rem 0 2rem;
+}
+
 @media (min-width: 60rem) {
   .shell {
     grid-template-columns: 13rem 1fr;
@@ -972,5 +1099,25 @@ progress {
   :root {
     background: #fff;
     font-size: 11pt;
+  }
+
+  .shell {
+    display: block;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .sheet {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    max-width: none;
+  }
+
+  .notice {
+    display: none;
   }
 }

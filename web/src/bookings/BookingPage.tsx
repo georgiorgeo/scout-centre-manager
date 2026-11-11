@@ -100,9 +100,17 @@ export default function BookingPage() {
           </Link>
         )}
         {live && (
-          <Link className="button" to={`/bookings/${b.id}/roster`}>
-            {el.roster.open}
-          </Link>
+          <>
+            <Link className="button" to={`/bookings/${b.id}/roster`}>
+              {el.roster.open}
+            </Link>
+            <Link className="button" to={`/bookings/${b.id}/print/approval`}>
+              {el.print.approval}
+            </Link>
+            <Link className="button" to={`/bookings/${b.id}/print/statistics`}>
+              {el.print.statisticsSheet}
+            </Link>
+          </>
         )}
       </div>
 
