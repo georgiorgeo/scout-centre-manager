@@ -8,6 +8,10 @@ import ImportPage from './inventory/ImportPage'
 import InventoryPage from './inventory/InventoryPage'
 import ItemPage from './inventory/ItemPage'
 import { dismissRejected, useSyncStatus } from './offline'
+import BookingFormPage from './bookings/BookingFormPage'
+import BookingPage from './bookings/BookingPage'
+import BookingsPage from './bookings/BookingsPage'
+import SettingsPage from './settings/SettingsPage'
 import type { Me, Membership } from './types'
 
 const ME_KEY = 'me'
@@ -146,12 +150,19 @@ function Shell() {
           <Route path="/inventory/counts" element={<CountsPage />} />
           <Route path="/inventory/counts/:id" element={<CountPage />} />
           <Route path="/inventory/import" element={<ImportPage />} />
+          <Route path="/bookings" element={<BookingsPage />} />
+          <Route path="/bookings/new" element={<BookingFormPage />} />
+          <Route path="/bookings/:id" element={<BookingPage />} />
+          <Route path="/bookings/:id/edit" element={<BookingFormPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/inventory" replace />} />
         </Routes>
       </main>
 
       <nav className="tabs" aria-label={el.appName}>
         <NavLink to="/inventory">{el.nav.inventory}</NavLink>
+        <NavLink to="/bookings">{el.nav.bookings}</NavLink>
+        <NavLink to="/settings">{el.nav.settings}</NavLink>
       </nav>
     </div>
   )

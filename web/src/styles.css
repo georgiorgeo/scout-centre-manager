@@ -609,6 +609,231 @@ progress {
   margin: 0 0 0.75rem;
 }
 
+/* ---- settings ---- */
+
+.settings-block {
+  margin: 1.5rem 0 2.5rem;
+}
+
+.settings-block > h2 {
+  border-bottom: 2.5px solid var(--ink);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.setting-row {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.75rem 0;
+}
+
+.setting-row fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.setting-row fieldset:disabled {
+  opacity: 1;
+}
+
+.setting-row fieldset:disabled input,
+.setting-row fieldset:disabled select {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+}
+
+.plain-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.saved {
+  align-self: center;
+  color: var(--fir);
+  font-weight: 560;
+}
+
+/* ---- bookings ---- */
+
+.year-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--step-1);
+}
+
+.year-switch button {
+  font-size: var(--step-2);
+  min-width: 2.75rem;
+}
+
+.booking-row > a {
+  display: grid !important;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'dates state' 'who who';
+  gap: 0.35rem 1rem !important;
+  align-items: start !important;
+}
+
+.booking-dates {
+  grid-area: dates;
+}
+
+.booking-who {
+  grid-area: who;
+}
+
+.booking-state {
+  grid-area: state;
+}
+
+@media (min-width: 40rem) {
+  .booking-row > a {
+    grid-template-columns: 8rem 1fr auto;
+    grid-template-areas: 'dates who state';
+  }
+}
+
+.booking-row small,
+.booking-dates small,
+.booking-state small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.booking-state {
+  text-align: right;
+}
+
+.booking-row.status-rejected,
+.booking-row.status-cancelled {
+  opacity: 0.55;
+}
+
+.tag.status-requested {
+  background: var(--ochre-soft);
+  color: var(--ochre);
+  font-weight: 640;
+}
+
+.tag.status-approved {
+  background: var(--fir-soft);
+  color: var(--fir);
+  font-weight: 640;
+}
+
+.tag.status-rejected,
+.tag.status-cancelled {
+  background: var(--blaze-soft);
+  color: var(--blaze);
+}
+
+.notice.warn {
+  background: var(--ochre-soft);
+  color: var(--ochre);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  gap: 0.6rem 1rem;
+  margin: 1rem 0;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-weight: 560;
+  padding-top: 0.15rem;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts dd small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.money,
+.decision {
+  margin-top: 2rem;
+}
+
+.money > h2 {
+  border-bottom: 2.5px solid var(--ink);
+  padding-bottom: 0.35rem;
+}
+
+.form-section {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-section + .form-section {
+  border-top: 1.5px solid var(--rule);
+  padding-top: 1.25rem;
+}
+
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.choices legend {
+  font-size: var(--step--1);
+  font-weight: 560;
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.headcount {
+  border-collapse: collapse;
+}
+
+.headcount th,
+.headcount td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.headcount thead th {
+  font-size: var(--step--1);
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.headcount input {
+  width: 5rem;
+  text-align: center;
+}
+
+.headcount tfoot td {
+  font-weight: 680;
+  text-align: center;
+}
+
 @media (min-width: 60rem) {
   .shell {
     grid-template-columns: 13rem 1fr;
@@ -641,6 +866,10 @@ progress {
   .tabs a.active {
     border-left-color: var(--fir);
     background: var(--fir-soft);
+  }
+
+  .facts {
+    grid-template-columns: 12rem 1fr;
   }
 
   .page {
