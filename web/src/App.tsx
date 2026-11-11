@@ -14,6 +14,7 @@ import BookingsPage from './bookings/BookingsPage'
 import { ApprovalPrint, StatisticsSheetPrint } from './bookings/PrintPages'
 import RosterPage from './bookings/RosterPage'
 import StatisticsPage from './bookings/StatisticsPage'
+import PlanPage from './plan/PlanPage'
 import SettingsPage from './settings/SettingsPage'
 import type { Me, Membership } from './types'
 
@@ -161,6 +162,7 @@ function Shell() {
           <Route path="/bookings/:id/roster" element={<RosterPage />} />
           <Route path="/bookings/:id/print/approval" element={<ApprovalPrint />} />
           <Route path="/bookings/:id/print/statistics" element={<StatisticsSheetPrint />} />
+          <Route path="/plan" element={<PlanPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/inventory" replace />} />
         </Routes>
@@ -169,6 +171,7 @@ function Shell() {
       <nav className="tabs" aria-label={el.appName}>
         <NavLink to="/inventory">{el.nav.inventory}</NavLink>
         <NavLink to="/bookings">{el.nav.bookings}</NavLink>
+        <NavLink to="/plan">{el.nav.plan}</NavLink>
         <NavLink to="/settings">{el.nav.settings}</NavLink>
       </nav>
     </div>

@@ -1044,6 +1044,52 @@ progress {
   margin: 0.5rem 0 2rem;
 }
 
+/* ---- yearly plan ---- */
+
+.plan-summary {
+  border-collapse: collapse;
+  margin: 1rem 0 0.5rem;
+  min-width: 18rem;
+}
+
+.plan-summary th,
+.plan-summary td {
+  padding: 0.45rem 1.25rem 0.45rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+}
+
+.plan-summary th:first-child {
+  text-align: left;
+}
+
+.plan-summary thead th {
+  color: var(--muted);
+  font-size: var(--step--1);
+  font-weight: 560;
+}
+
+.plan-summary tbody tr:last-child {
+  font-weight: 680;
+}
+
+.plan-line .wide {
+  grid-column: 1 / -1;
+}
+
+.plan-line select:disabled,
+.plan-line input:disabled {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+  opacity: 1;
+}
+
+.plan-actions {
+  align-items: center;
+  margin-top: 1rem;
+}
+
 @media (min-width: 60rem) {
   .shell {
     grid-template-columns: 13rem 1fr;
