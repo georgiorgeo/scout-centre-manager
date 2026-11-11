@@ -3,18 +3,16 @@ import { useCentre } from '../App'
 import { el, formatDate, formatMoney } from '../el'
 import { useRemote } from '../remote'
 import type { Booking } from '../types'
+import CalendarView, { monthParam, parseMonth } from './CalendarView'
 import { bookingUrls, nightsOf, peopleOf } from './data'
 
 export default function BookingsPage() {
-  const { base } = useCentre()
   const [params, setParams] = useSearchParams()
-  const year = Number(params.get('year')) || new Date().getFullYear()
-  const { data: bookings, error, loading } = useRemote<Booking[]>(bookingUrls(base).list(year))
+  const calendar = params.get('view') === 'calendar'
+  const shownMonth = parseMonth(params.get('month'))
+  const year = calendar ? shownMonth.year : Number(params.get('year')) || new Date().getFullYear()
   const setYear = (y: number) => setParams({ year: String(y) })
-
-  const sorted = [...(bookings ?? [])].sort((a, b) => a.arrival.localeCompare(b.arrival))
-  const waiting = sorted.filter((b) => b.status === 'REQUESTED')
-  const others = sorted.filter((b) => b.status !== 'REQUESTED')
+  const setMonth = (y: number, m: number) => setParams({ view: 'calendar', month: monthParam(y, m) })
 
   return (
     <>
@@ -30,6 +28,40 @@ export default function BookingsPage() {
         </div>
       </div>
 
+      <div className="view-switch" role="group" aria-label={el.calendar.view}>
+        <button aria-pressed={!calendar} onClick={() => setParams({ year: String(calendar ? shownMonth.year : year) })}>
+          {el.calendar.list}
+        </button>
+        <button
+          aria-pressed={calendar}
+          onClick={() => {
+            const now = new Date()
+            setMonth(year, year === now.getFullYear() ? now.getMonth() : 0)
+          }}
+        >
+          {el.calendar.calendar}
+        </button>
+      </div>
+
+      {calendar ? (
+        <CalendarView year={shownMonth.year} month={shownMonth.month} onMonth={setMonth} />
+      ) : (
+        <YearList year={year} setYear={setYear} />
+      )}
+    </>
+  )
+}
+
+function YearList({ year, setYear }: { year: number; setYear: (y: number) => void }) {
+  const { base } = useCentre()
+  const { data: bookings, error, loading } = useRemote<Booking[]>(bookingUrls(base).list(year))
+
+  const sorted = [...(bookings ?? [])].sort((a, b) => a.arrival.localeCompare(b.arrival))
+  const waiting = sorted.filter((b) => b.status === 'REQUESTED')
+  const others = sorted.filter((b) => b.status !== 'REQUESTED')
+
+  return (
+    <>
       <div className="year-switch">
         <button className="quiet" onClick={() => setYear(year - 1)} aria-label={el.bookings.previousYear}>
           ‹
@@ -60,7 +92,7 @@ export default function BookingsPage() {
   )
 }
 
-function BookingRows({ rows }: { rows: Booking[] }) {
+export function BookingRows({ rows }: { rows: Booking[] }) {
   return (
     <ul>
       {rows.map((b) => (
