@@ -11,6 +11,7 @@ import { dismissRejected, useSyncStatus } from './offline'
 import BookingFormPage from './bookings/BookingFormPage'
 import BookingPage from './bookings/BookingPage'
 import BookingsPage from './bookings/BookingsPage'
+import RosterPage from './bookings/RosterPage'
 import SettingsPage from './settings/SettingsPage'
 import type { Me, Membership } from './types'
 
@@ -154,6 +155,7 @@ function Shell() {
           <Route path="/bookings/new" element={<BookingFormPage />} />
           <Route path="/bookings/:id" element={<BookingPage />} />
           <Route path="/bookings/:id/edit" element={<BookingFormPage />} />
+          <Route path="/bookings/:id/roster" element={<RosterPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/inventory" replace />} />
         </Routes>

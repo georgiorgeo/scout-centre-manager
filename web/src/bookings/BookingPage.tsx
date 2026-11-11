@@ -6,12 +6,14 @@ import { el, formatDate, formatMoney } from '../el'
 import { orNull, useAction, useRemote } from '../remote'
 import type { Booking, Space } from '../types'
 import { bookingUrls, daysOf, isEditable, nightsOf, peopleOf } from './data'
+import Loans from './Loans'
+import Payments from './Payments'
 
 export default function BookingPage() {
   const { id = '' } = useParams()
   const { base } = useCentre()
   const urls = bookingUrls(base)
-  const { data: booking, setData, error, loading } = useRemote<Booking>(urls.one(id))
+  const { data: booking, setData, error, loading, reload } = useRemote<Booking>(urls.one(id))
   const { data: spaces } = useRemote<Space[]>(urls.spaces)
 
   if (error) return <p className="notice error">{error}</p>
@@ -91,16 +93,23 @@ export default function BookingPage() {
         )}
       </dl>
 
-      {isEditable(b) && (
-        <p>
+      <div className="actions">
+        {isEditable(b) && (
           <Link className="button" to={`/bookings/${b.id}/edit`}>
             {el.booking.edit}
           </Link>
-        </p>
-      )}
+        )}
+        {live && (
+          <Link className="button" to={`/bookings/${b.id}/roster`}>
+            {el.roster.open}
+          </Link>
+        )}
+      </div>
 
       <Decision booking={b} onChange={setData} />
       <Money booking={b} />
+      <Payments booking={b} onChange={reload} />
+      {live && <Loans booking={b} onChange={reload} />}
     </>
   )
 }
