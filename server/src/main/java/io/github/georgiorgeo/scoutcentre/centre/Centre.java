@@ -17,6 +17,11 @@ public class Centre {
 	/** T19 category: A to E. */
 	private String category;
 
+	/** How groups reach the centre; printed on the approval letter. */
+	private String contactPhone;
+
+	private String contactEmail;
+
 	private Instant createdAt = Instant.now();
 
 	protected Centre() {
@@ -38,6 +43,19 @@ public class Centre {
 
 	public String getCategory() {
 		return category;
+	}
+
+	public String getContactPhone() {
+		return contactPhone;
+	}
+
+	public String getContactEmail() {
+		return contactEmail;
+	}
+
+	public void setContact(String phone, String email) {
+		this.contactPhone = phone;
+		this.contactEmail = email;
 	}
 
 }

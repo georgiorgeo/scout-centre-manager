@@ -82,7 +82,7 @@ export function ApprovalPrint() {
         <li>
           {el.print.spaces} {spaceNames.length ? spaceNames.join(', ') : <Blank />}
         </li>
-        <li>{el.print.contact}</li>
+        <li>{el.print.contact(centre.contactPhone, centre.contactEmail)}</li>
         <li>
           {el.print.onArrival}
           <br />

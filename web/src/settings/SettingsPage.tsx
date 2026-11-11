@@ -1,18 +1,68 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useCentre } from '../App'
 import { newId, put } from '../api'
 import { el, formatMoney } from '../el'
 import { decimalText, numberOrNull, orNull, useAction, useRemote } from '../remote'
-import type { Fee, FeeBasis, Season, Space, SpaceKind } from '../types'
+import type { Fee, FeeBasis, Membership, Season, Space, SpaceKind } from '../types'
 
 export default function SettingsPage() {
   return (
     <>
       <h1>{el.settings.title}</h1>
+      <Contact />
       <Spaces />
       <Fees />
       <SeasonChecks />
     </>
+  )
+}
+
+// ---- contact ----
+
+function Contact() {
+  const { base, centre, isLeader, updateCentre } = useCentre()
+  const [phone, setPhone] = useState(centre.contactPhone ?? '')
+  const [email, setEmail] = useState(centre.contactEmail ?? '')
+  const { busy, error, run } = useAction()
+  const changed = phone !== (centre.contactPhone ?? '') || email !== (centre.contactEmail ?? '')
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    const updated = await run(() =>
+      put<Membership>(`${base}/contact`, { contactPhone: orNull(phone), contactEmail: orNull(email) }),
+    )
+    if (updated) updateCentre(updated)
+  }
+
+  return (
+    <section className="settings-block">
+      <h2>{el.settings.contact}</h2>
+      <p className="help">{el.settings.contactHelp}</p>
+      {!isLeader ? (
+        centre.contactPhone || centre.contactEmail ? (
+          <p>{[centre.contactPhone, centre.contactEmail].filter(Boolean).join(', ')}</p>
+        ) : (
+          <p className="notice">{el.settings.contactMissing}</p>
+        )
+      ) : (
+        <form className="setting-row" onSubmit={save}>
+          <fieldset disabled={busy}>
+            <label>
+              {el.settings.contactPhone}
+              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </label>
+            <label>
+              {el.settings.contactEmail}
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <button className="primary" type="submit" disabled={!changed}>
+              {el.common.save}
+            </button>
+          </fieldset>
+          {error && <p className="notice error">{error}</p>}
+        </form>
+      )}
+    </section>
   )
 }
 

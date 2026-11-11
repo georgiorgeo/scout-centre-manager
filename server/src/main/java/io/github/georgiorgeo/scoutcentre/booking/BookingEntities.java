@@ -18,7 +18,7 @@ enum SpaceKind {
 
 enum FeeBasis {
 
-	PER_PERSON_NIGHT, PER_NIGHT, FLAT
+	PER_PERSON_NIGHT, PER_NIGHT, PER_DAY, FLAT
 
 }
 

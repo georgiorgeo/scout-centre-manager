@@ -26,6 +26,8 @@ interface Centre {
   /** Address prefix of everything that belongs to this centre. */
   base: string
   isLeader: boolean
+  /** Shows a changed membership (such as new contact details) without reloading the app. */
+  updateCentre: (m: Membership) => void
 }
 
 const CentreContext = createContext<Centre | null>(null)
@@ -98,6 +100,11 @@ export default function App() {
     centre,
     base: `/api/centres/${centre.centreId}`,
     isLeader: centre.role === 'LEADER',
+    updateCentre: (m) => {
+      const me = { ...session.me, memberships: session.me.memberships.map((x) => (x.centreId === m.centreId ? m : x)) }
+      localStorage.setItem(ME_KEY, JSON.stringify(me))
+      setSession({ state: 'ready', me })
+    },
   }
   return (
     <CentreContext.Provider value={value}>

@@ -1,10 +1,13 @@
 package io.github.georgiorgeo.scoutcentre.booking;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import io.github.georgiorgeo.scoutcentre.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
@@ -141,6 +144,37 @@ class BookingApiTests extends ApiTestBase {
 		mvc.perform(delete(booking + "/participants").with(user(leader)).with(csrf()))
 			.andExpect(status().isNoContent());
 		getAs(leader, booking + "/participants").andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Autowired
+	RosterRetention retention;
+
+	@Test
+	void rosterIsDeletedThirtyDaysAfterDeparture() throws Exception {
+		UUID id = apply("1ο Σύστημα", "2027-07-01", "2027-07-10");
+		String roster = base() + "/bookings/" + id + "/participants";
+		putAs(coManager, roster + "/" + UUID.randomUUID(), """
+				{"fullName": "Fake Scout", "minor": true}""").andExpect(status().isOk());
+
+		retention.purge(LocalDate.parse("2027-08-09"));
+		getAs(leader, roster).andExpect(jsonPath("$", hasSize(1)));
+		retention.purge(LocalDate.parse("2027-08-10"));
+		getAs(leader, roster).andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void dayFeesAndCentreContactAreSetByTheLeader() throws Exception {
+		putAs(leader, base() + "/fees/" + UUID.randomUUID(), """
+				{"name": "Βενζίνη", "basis": "PER_DAY", "amount": 10.00, "active": true}""")
+			.andExpect(status().isOk());
+
+		String contact = """
+				{"contactPhone": "0000000000", "contactEmail": "centre@example.test"}""";
+		putAs(coManager, base() + "/contact", contact).andExpect(status().isForbidden());
+		putAs(leader, base() + "/contact", contact).andExpect(status().isOk());
+		getAs(coManager, "/api/me").andExpect(jsonPath("$.memberships[0].contactEmail").value("centre@example.test"));
+		putAs(leader, base() + "/contact", """
+				{"contactPhone": "", "contactEmail": "not an address"}""").andExpect(status().isBadRequest());
 	}
 
 	@Test

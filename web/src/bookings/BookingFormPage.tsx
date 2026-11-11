@@ -4,8 +4,8 @@ import { useCentre } from '../App'
 import { newId, put } from '../api'
 import { el } from '../el'
 import { decimalText, numberOrNull, orNull, useAction, useRemote } from '../remote'
-import type { Booking, BookingInput, Branch, Space, StayType } from '../types'
-import { BRANCHES, bookingUrls, daysOf, emptyBooking, isEditable, toInput } from './data'
+import type { Booking, BookingInput, Branch, Fee, Space, StayType } from '../types'
+import { BRANCHES, bookingUrls, daysOf, emptyBooking, feeTotal, isEditable, toInput } from './data'
 
 /** Staff type in the group's application (T19 Annex 3), and later the arrival figures (Annex 5). */
 export default function BookingFormPage() {
@@ -16,6 +16,8 @@ export default function BookingFormPage() {
   const urls = bookingUrls(base)
   const existing = useRemote<Booking>(isNew ? null : urls.one(id))
   const { data: spaces } = useRemote<Space[]>(urls.spaces)
+  const { data: fees } = useRemote<Fee[]>(urls.fees)
+  const [noFees, setNoFees] = useState(false)
   const [form, setForm] = useState<BookingInput | null>(isNew ? emptyBooking() : null)
   const [bookingId] = useState(() => id ?? newId())
   // Kept as typed ("132,50") and turned into a number only when saving.
@@ -47,6 +49,12 @@ export default function BookingFormPage() {
   }
   const toggleSpace = (spaceId: string, on: boolean) =>
     set({ spaceIds: on ? [...form.spaceIds, spaceId] : form.spaceIds.filter((s) => s !== spaceId) })
+
+  const compute = () => {
+    const active = (fees ?? []).filter((f) => f.active)
+    setNoFees(active.length === 0)
+    if (active.length) setExpectedText(decimalText(feeTotal(active, form)))
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -222,6 +230,12 @@ export default function BookingFormPage() {
               <input type="date" value={form.fireDrillOn ?? ''} onChange={(e) => text('fireDrillOn', e.target.value)} />
             </label>
           </div>
+          <div className="actions">
+            <button type="button" onClick={compute} disabled={!fees}>
+              {el.bookingForm.computeTotal}
+            </button>
+          </div>
+          {noFees && <p className="notice warn">{el.bookingForm.computeNoFees}</p>}
           <p className="help">{el.bookingForm.expectedTotalHelp}</p>
         </Section>
 

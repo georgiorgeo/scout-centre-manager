@@ -1,10 +1,11 @@
 import { today } from '../api'
-import type { Booking, BookingInput, Branch } from '../types'
+import type { Booking, BookingInput, Branch, Fee, FeeBasis } from '../types'
 
 export const bookingUrls = (base: string) => ({
   list: (year: number) => `${base}/bookings?year=${year}`,
   one: (id: string) => `${base}/bookings/${id}`,
   spaces: `${base}/spaces`,
+  fees: `${base}/fees`,
   statistics: (year: number) => `${base}/statistics?year=${year}`,
 })
 
@@ -20,6 +21,19 @@ export const nightsOf = (arrival: string, departure: string) =>
 export const daysOf = (arrival: string, departure: string) => nightsOf(arrival, departure) + 1
 
 export const peopleOf = (b: Pick<BookingInput, 'minors' | 'adults'>) => b.minors + b.adults
+
+/** What the centre's active fees come to for a stay. Fees not per person are charged to the whole group. */
+export function feeTotal(fees: Fee[], b: Pick<BookingInput, 'arrival' | 'departure' | 'minors' | 'adults'>) {
+  const nights = nightsOf(b.arrival, b.departure)
+  const units: Record<FeeBasis, number> = {
+    PER_PERSON_NIGHT: peopleOf(b) * nights,
+    PER_NIGHT: nights,
+    PER_DAY: daysOf(b.arrival, b.departure),
+    FLAT: 1,
+  }
+  const cents = fees.filter((f) => f.active).reduce((t, f) => t + Math.round(f.amount * 100) * units[f.basis], 0)
+  return cents / 100
+}
 
 export function emptyBooking(): BookingInput {
   return {

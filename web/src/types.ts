@@ -8,6 +8,8 @@ export interface Membership {
   centreName: string
   category: string
   role: Role
+  contactPhone: string | null
+  contactEmail: string | null
 }
 
 export interface Me {
@@ -86,7 +88,7 @@ export interface Space {
   active: boolean
 }
 
-export type FeeBasis = 'PER_PERSON_NIGHT' | 'PER_NIGHT' | 'FLAT'
+export type FeeBasis = 'PER_PERSON_NIGHT' | 'PER_NIGHT' | 'PER_DAY' | 'FLAT'
 
 export interface Fee {
   id: string

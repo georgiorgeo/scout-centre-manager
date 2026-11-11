@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 interface SpaceRepository extends JpaRepository<Space, UUID> {
@@ -35,6 +36,12 @@ interface ParticipantRepository extends JpaRepository<Participant, UUID> {
 	List<Participant> findByBookingIdOrderByFullNameAsc(UUID bookingId);
 
 	void deleteByBookingId(UUID bookingId);
+
+	@Modifying
+	@Query("""
+			delete from Participant p
+			where p.bookingId in (select b.id from Booking b where b.departure < :cutoff)""")
+	int deleteForDeparturesBefore(LocalDate cutoff);
 
 }
 
