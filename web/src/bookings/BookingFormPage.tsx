@@ -30,6 +30,7 @@ export default function BookingFormPage() {
   }, [existing.data, form])
 
   if (existing.error) return <p className="notice error">{existing.error}</p>
+  if (existing.missing) return <p className="notice error">{el.errors.notFound}</p>
   if (!form) return <p className="notice">{el.common.loading}</p>
   if (existing.data && !isEditable(existing.data)) return <p className="notice">{el.errors.bookingLocked}</p>
 

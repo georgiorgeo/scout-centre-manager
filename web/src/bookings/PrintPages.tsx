@@ -42,6 +42,7 @@ export function ApprovalPrint() {
   const { centre } = useCentre()
   const b = booking.data
   if (booking.error) return <p className="notice error">{booking.error}</p>
+  if (booking.missing) return <p className="notice error">{el.errors.notFound}</p>
   if (!b) return <p className="notice">{el.common.loading}</p>
   if (b.status !== 'APPROVED' && b.status !== 'COMPLETED') return <p className="notice">{el.print.notApproved}</p>
 
@@ -103,6 +104,7 @@ export function StatisticsSheetPrint() {
   const { centre } = useCentre()
   const b = booking.data
   if (booking.error) return <p className="notice error">{booking.error}</p>
+  if (booking.missing) return <p className="notice error">{el.errors.notFound}</p>
   if (!b) return <p className="notice">{el.common.loading}</p>
 
   const count = (branch: (typeof BRANCHES)[number]) => b.headcounts.find((h) => h.branch === branch)
