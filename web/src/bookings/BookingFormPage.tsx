@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useCentre } from '../App'
 import { newId, put } from '../api'
 import { el } from '../el'
-import { numberOrNull, orNull, useAction, useRemote } from '../remote'
+import { decimalText, numberOrNull, orNull, useAction, useRemote } from '../remote'
 import type { Booking, BookingInput, Branch, Space, StayType } from '../types'
 import { BRANCHES, bookingUrls, daysOf, emptyBooking, isEditable, toInput } from './data'
 
@@ -25,7 +25,7 @@ export default function BookingFormPage() {
   useEffect(() => {
     if (existing.data && !form) {
       setForm(toInput(existing.data))
-      setExpectedText(existing.data.expectedTotal == null ? '' : String(existing.data.expectedTotal).replace('.', ','))
+      setExpectedText(decimalText(existing.data.expectedTotal))
     }
   }, [existing.data, form])
 

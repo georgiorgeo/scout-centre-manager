@@ -100,3 +100,5 @@ export function useAction() {
 /** An empty form field becomes null, which is what the server expects. */
 export const orNull = (s: string | null | undefined) => (s == null || s.trim() === '' ? null : s.trim())
 export const numberOrNull = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
+/** A stored amount as a Greek form field shows it: 2.5 becomes "2,5". */
+export const decimalText = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))

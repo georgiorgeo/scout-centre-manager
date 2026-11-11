@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useCentre } from '../App'
 import { newId, put } from '../api'
 import { el, formatMoney } from '../el'
-import { numberOrNull, orNull, useAction, useRemote } from '../remote'
+import { decimalText, numberOrNull, orNull, useAction, useRemote } from '../remote'
 import type { Fee, FeeBasis, Season, Space, SpaceKind } from '../types'
 
 export default function SettingsPage() {
@@ -146,7 +146,7 @@ function FeeRow({ fee, onSaved }: { fee: Fee; onSaved: () => void }) {
   const { base } = useCentre()
   const [name, setName] = useState(fee.name)
   const [basis, setBasis] = useState<FeeBasis>(fee.basis)
-  const [amount, setAmount] = useState(String(fee.amount))
+  const [amount, setAmount] = useState(decimalText(fee.amount))
   const [active, setActive] = useState(fee.active)
   const { busy, error, run } = useAction()
 

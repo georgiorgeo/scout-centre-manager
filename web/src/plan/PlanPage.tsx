@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useCentre } from '../App'
 import { del, get, newId, post, put } from '../api'
 import { el, formatDate, formatMoney } from '../el'
-import { numberOrNull, orNull, useAction, useRemote } from '../remote'
+import { decimalText, numberOrNull, orNull, useAction, useRemote } from '../remote'
 import type { LineCategory, LineKind, Plan, PlanLine } from '../types'
 
 const INCOME_CATEGORIES: LineCategory[] = ['BOOKINGS', 'GRANT', 'OTHER']
@@ -188,12 +188,12 @@ interface LineProps {
 function LineRow({ line, categories, approved, isDraft, url, onDone }: LineProps) {
   const [description, setDescription] = useState(line.description)
   const [category, setCategory] = useState<LineCategory>(line.category)
-  const [planned, setPlanned] = useState(String(line.planned))
-  const [actual, setActual] = useState(line.actual == null ? '' : String(line.actual))
+  const [planned, setPlanned] = useState(decimalText(line.planned))
+  const [actual, setActual] = useState(decimalText(line.actual))
   const action = useAction()
 
   useEffect(() => {
-    setActual(line.actual == null ? '' : String(line.actual))
+    setActual(decimalText(line.actual))
   }, [line.actual])
 
   const save = async (e: FormEvent) => {
