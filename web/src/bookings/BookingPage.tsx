@@ -168,7 +168,7 @@ function Decision({ booking, onChange }: { booking: Booking; onChange: (b: Booki
             </button>
           </>
         )}
-        {approved && (
+        {approved && booking.headcounts.length > 0 && (
           <button className="primary" disabled={action.busy} onClick={() => decide('complete')}>
             {el.booking.complete}
           </button>
@@ -179,6 +179,7 @@ function Decision({ booking, onChange }: { booking: Booking; onChange: (b: Booki
           </button>
         )}
       </div>
+      {approved && booking.headcounts.length === 0 && <p className="help">{el.booking.completeNeedsHeadcounts}</p>}
       {!isLeader && waiting && <p className="help">{el.common.leaderOnly}</p>}
       {action.error && <p className="notice error">{action.error}</p>}
     </section>

@@ -18,10 +18,15 @@ export default function BookingFormPage() {
   const { data: spaces } = useRemote<Space[]>(urls.spaces)
   const [form, setForm] = useState<BookingInput | null>(isNew ? emptyBooking() : null)
   const [bookingId] = useState(() => id ?? newId())
+  // Kept as typed ("132,50") and turned into a number only when saving.
+  const [expectedText, setExpectedText] = useState('')
   const save = useAction()
 
   useEffect(() => {
-    if (existing.data && !form) setForm(toInput(existing.data))
+    if (existing.data && !form) {
+      setForm(toInput(existing.data))
+      setExpectedText(existing.data.expectedTotal == null ? '' : String(existing.data.expectedTotal).replace('.', ','))
+    }
   }, [existing.data, form])
 
   if (existing.error) return <p className="notice error">{existing.error}</p>
@@ -49,6 +54,7 @@ export default function BookingFormPage() {
       applicantName: form.applicantName.trim(),
       unitName: form.unitName.trim(),
       leaderName: form.leaderName.trim(),
+      expectedTotal: numberOrNull(expectedText),
       headcounts: BRANCHES.map(headcount).filter((h) => h.men || h.women),
     }
     if (await save.run(() => put(urls.one(bookingId), body))) navigate(`/bookings/${bookingId}`)
@@ -206,8 +212,8 @@ export default function BookingFormPage() {
               {el.bookingForm.expectedTotal}
               <input
                 inputMode="decimal"
-                value={form.expectedTotal ?? ''}
-                onChange={(e) => set({ expectedTotal: numberOrNull(e.target.value) })}
+                value={expectedText}
+                onChange={(e) => setExpectedText(e.target.value)}
               />
             </label>
             <label>

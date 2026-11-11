@@ -1,7 +1,7 @@
 // Screens that work only with signal: bookings, settings and the yearly plan.
 // Nothing here is kept on the device, because bookings hold minors' personal data.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, OfflineError, get } from './api'
 import { el } from './el'
 
@@ -36,9 +36,16 @@ export function useRemote<T>(url: string | null) {
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
   const reload = useCallback(() => setTick((t) => t + 1), [])
+  const shown = useRef(url)
 
   useEffect(() => {
     if (!url) return
+    // Another year or booking: drop what belonged to the previous one. A reload keeps it.
+    if (shown.current !== url) {
+      shown.current = url
+      setData(undefined)
+      setMissing(false)
+    }
     let current = true
     setLoading(true)
     get<T>(url)
@@ -80,7 +87,7 @@ export function useAction() {
     try {
       return await action()
     } catch (e) {
-      signedOutCheck(e)
+      // A save that hits an ended session keeps the form; explain() says to sign in again.
       setError(explain(e))
       return undefined
     } finally {

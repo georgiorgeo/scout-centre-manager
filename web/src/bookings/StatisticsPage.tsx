@@ -57,7 +57,7 @@ export default function StatisticsPage() {
           <ul>
             {withoutHeadcounts.map((b) => (
               <li key={b.id}>
-                <Link to={`/bookings/${b.id}/edit`}>{b.unitName}</Link>
+                {b.status === 'APPROVED' ? <Link to={`/bookings/${b.id}/edit`}>{b.unitName}</Link> : b.unitName}
               </li>
             ))}
           </ul>

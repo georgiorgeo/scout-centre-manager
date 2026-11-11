@@ -69,9 +69,9 @@ export default function PlanPage() {
       {plan && (
         <>
           <Summary plan={plan} />
-          <Lines plan={plan} kind="INCOME" url={url} onChange={refresh} />
-          <Lines plan={plan} kind="EXPENSE" url={url} onChange={refresh} />
-          <Notes plan={plan} url={url} onSaved={setData} />
+          <Lines key={`i${year}`} plan={plan} kind="INCOME" url={url} onChange={refresh} />
+          <Lines key={`e${year}`} plan={plan} kind="EXPENSE" url={url} onChange={refresh} />
+          <Notes key={`n${year}`} plan={plan} url={url} onSaved={setData} />
 
           <div className="actions plan-actions">
             {plan.status === 'APPROVED' && plan.approvedAt && (
