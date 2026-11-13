@@ -38,4 +38,8 @@ public class CentreMember {
 		return role;
 	}
 
+	public void setRole(CentreRole role) {
+		this.role = role;
+	}
+
 }

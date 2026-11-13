@@ -5,12 +5,14 @@ import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Development only: one made-up centre with a leader and a co-manager. */
 @Component
 @Profile("dev")
+@Order(1)
 class DevDataSeeder implements ApplicationRunner {
 
 	private final CentreRepository centres;

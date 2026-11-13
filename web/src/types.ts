@@ -12,6 +12,13 @@ export interface Membership {
   contactEmail: string | null
 }
 
+export interface Member {
+  userId: string
+  email: string
+  displayName: string
+  role: Role
+}
+
 export interface Me {
   id: string
   email: string

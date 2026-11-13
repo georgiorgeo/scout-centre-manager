@@ -22,7 +22,7 @@ class WebAppConfig implements WebMvcConfigurer {
 	private static final String LOCATION = "classpath:/static/";
 
 	/** Paths that belong to the server: a miss there is a real 404, never the app. */
-	private static final List<String> SERVER_PATHS = List.of("api/", "v3/", "login", "logout", "error");
+	private static final List<String> SERVER_PATHS = List.of("api/", "v3/", "login", "logout", "oauth2/", "error");
 
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {

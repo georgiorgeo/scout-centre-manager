@@ -1,15 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useCentre } from '../App'
-import { newId, put } from '../api'
+import { del, newId, post, put } from '../api'
 import { el, formatMoney } from '../el'
 import { decimalText, numberOrNull, orNull, useAction, useRemote } from '../remote'
-import type { Fee, FeeBasis, Membership, Season, Space, SpaceKind } from '../types'
+import type { Fee, FeeBasis, Member, Membership, Role, Season, Space, SpaceKind } from '../types'
 
 export default function SettingsPage() {
   return (
     <>
       <h1>{el.settings.title}</h1>
       <Contact />
+      <Access />
       <Spaces />
       <Fees />
       <SeasonChecks />
@@ -62,6 +63,86 @@ function Contact() {
           {error && <p className="notice error">{error}</p>}
         </form>
       )}
+    </section>
+  )
+}
+
+// ---- who may sign in ----
+
+function Access() {
+  const { base, isLeader, me } = useCentre()
+  const { data: members, error, reload } = useRemote<Member[]>(`${base}/members`)
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState<Role>('CO_MANAGER')
+  const action = useAction()
+
+  const grant = async (e: FormEvent) => {
+    e.preventDefault()
+    const added = await action.run(() => post<Member>(`${base}/members`, { email, role }))
+    if (added) {
+      setEmail('')
+      reload()
+    }
+  }
+  const revoke = async (m: Member) => {
+    if ((await action.run(() => del(`${base}/members/${m.userId}`).then(() => true))) === true) reload()
+  }
+
+  return (
+    <section className="settings-block">
+      <h2>{el.settings.access}</h2>
+      <p className="help">{el.settings.accessHelp}</p>
+      {error && <p className="notice error">{error}</p>}
+      <ul className="plain-list members">
+        {(members ?? []).map((m) => {
+          const self = m.userId === me.id
+          const named = m.displayName.toLowerCase() !== m.email
+          return (
+            <li key={m.userId}>
+              <div>
+                <strong>
+                  {named ? m.displayName : m.email} {self && <small>{el.settings.you}</small>}
+                </strong>
+                <small>{named ? m.email : el.settings.notSignedInYet}</small>
+              </div>
+              <span className="tag">{el.settings.roles[m.role]}</span>
+              {isLeader && !self && (
+                <button className="quiet danger" disabled={action.busy} onClick={() => revoke(m)}>
+                  {el.settings.revoke}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {isLeader && (
+        <form className="setting-row" onSubmit={grant}>
+          <fieldset disabled={action.busy}>
+            <label>
+              {el.settings.accessEmail}
+              <input
+                type="email"
+                required
+                autoComplete="off"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="onoma@gmail.com"
+              />
+            </label>
+            <label>
+              {el.settings.accessRole}
+              <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+                <option value="CO_MANAGER">{el.settings.roles.CO_MANAGER}</option>
+                <option value="LEADER">{el.settings.roles.LEADER}</option>
+              </select>
+            </label>
+            <button className="primary" type="submit">
+              {el.settings.grant}
+            </button>
+          </fieldset>
+        </form>
+      )}
+      {action.error && <p className="notice error">{action.error}</p>}
     </section>
   )
 }

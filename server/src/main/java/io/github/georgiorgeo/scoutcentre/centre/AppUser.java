@@ -39,4 +39,14 @@ public class AppUser {
 		return displayName;
 	}
 
+	/**
+	 * Someone given access by email gets that email as a name; their first sign-in
+	 * replaces it with the name on their Google account.
+	 */
+	public void nameFromSignIn(String name) {
+		if (name != null && !name.isBlank() && displayName.equalsIgnoreCase(email)) {
+			this.displayName = name.strip();
+		}
+	}
+
 }

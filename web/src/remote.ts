@@ -16,6 +16,7 @@ export function explain(e: unknown): string {
   if (m.startsWith('Only an approved booking')) return el.errors.notApproved
   if (m.startsWith('Departure is before arrival')) return el.errors.datesReversed
   if (m.startsWith('Plan is approved')) return el.errors.planApproved
+  if (m.startsWith('A leader cannot')) return el.errors.ownAccess
   if (e.status === 401) return el.errors.signedOut
   if (e.status === 403) return el.common.leaderOnly
   if (e.status === 404) return el.errors.notFound

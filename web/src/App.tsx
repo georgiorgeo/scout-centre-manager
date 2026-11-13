@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, get, post } from './api'
 import { el } from './el'
+import Intro from './Intro'
 import CountPage from './inventory/CountPage'
 import CountsPage from './inventory/CountsPage'
 import ImportPage from './inventory/ImportPage'
@@ -42,11 +43,15 @@ type Session = { state: 'loading' } | { state: 'signedOut' } | { state: 'unreach
 
 export default function App() {
   const [session, setSession] = useState<Session>({ state: 'loading' })
+  const [intro, setIntro] = useState(false)
+  const endIntro = useCallback(() => setIntro(false), [])
 
   const check = () => {
     setSession({ state: 'loading' })
     get<Me>('/api/me')
       .then((me) => {
+        // Nobody was signed in on this device before, so this is a fresh sign-in: play the intro.
+        if (!localStorage.getItem(ME_KEY)) setIntro(true)
         localStorage.setItem(ME_KEY, JSON.stringify(me))
         setSession({ state: 'ready', me })
       })
@@ -76,9 +81,16 @@ export default function App() {
     )
   }
   if (session.state === 'signedOut') {
+    // The server sends refused Google accounts back here with ?signin=denied.
+    const denied = new URLSearchParams(location.search).get('signin') === 'denied'
     return (
       <main className="gate">
         <h1>{el.appName}</h1>
+        {denied && (
+          <p className="notice error" role="alert">
+            {el.login.denied}
+          </p>
+        )}
         <p>{el.login.explain}</p>
         <a className="button primary" href="/login">
           {el.login.button}
@@ -109,6 +121,7 @@ export default function App() {
   return (
     <CentreContext.Provider value={value}>
       <Shell />
+      {intro && <Intro centreName={centre.centreName} onDone={endIntro} />}
     </CentreContext.Provider>
   )
 }

@@ -4,6 +4,7 @@ import { useCentre } from '../App'
 import { today } from '../api'
 import { el, formatDate, formatNumber } from '../el'
 import { groupByCategory, needingAttention, useInventory, type Attention } from './data'
+import PhotoSlot from './PhotoSlot'
 
 export default function InventoryPage() {
   const { base } = useCentre()
@@ -69,7 +70,11 @@ export default function InventoryPage() {
                 {rows.map((item) => (
                   <li key={item.id} className={item.archived ? 'archived' : undefined}>
                     <Link to={`/inventory/items/${item.id}`}>
-                      <span className="ledger-name">{item.name}</span>
+                      <PhotoSlot />
+                      <span className="ledger-name">
+                        {item.name}
+                        <small className="ledger-place">{item.location ?? el.inventory.noLocation}</small>
+                      </span>
                       <span className="ledger-qty">
                         {item.lastQuantity == null ? (
                           <small>{el.inventory.neverCounted}</small>

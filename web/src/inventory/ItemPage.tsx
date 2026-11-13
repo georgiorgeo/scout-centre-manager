@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useCentre } from '../App'
 import { newId } from '../api'
 import { el } from '../el'
 import type { Item, Unit, UnitState } from '../types'
 import { deleteUnit, saveCategory, saveItem, saveUnit, useInventory } from './data'
+import PhotoSlot from './PhotoSlot'
 
 const NEW_CATEGORY = '__new__'
 
@@ -13,6 +14,9 @@ export default function ItemPage() {
   const isNew = id === 'new'
   const { base } = useCentre()
   const navigate = useNavigate()
+  // Where to go after saving: back to a running count if the item was added from there.
+  const [params] = useSearchParams()
+  const back = params.get('back')?.startsWith('/inventory/counts/') ? params.get('back')! : '/inventory'
   const { categories, items, units, loading } = useInventory(base)
   const [form, setForm] = useState<Item | null>(null)
   const [categoryChoice, setCategoryChoice] = useState('')
@@ -56,7 +60,7 @@ export default function ItemPage() {
       await saveCategory(base, { id: categoryId, name: categoryName.trim(), sortOrder })
     }
     await saveItem(base, { ...form, categoryId, name: form.name.trim(), unit: form.unit.trim() })
-    navigate('/inventory')
+    navigate(back)
   }
 
   const saved = items.some((i) => i.id === form.id)
@@ -64,9 +68,10 @@ export default function ItemPage() {
   return (
     <>
       <p className="crumb">
-        <Link to="/inventory">{el.inventory.title}</Link>
+        <Link to={back}>{back === '/inventory' ? el.inventory.title : el.counts.title}</Link>
       </p>
       <h1>{isNew ? el.item.newTitle : form.name}</h1>
+      <PhotoSlot large />
       <form className="form" onSubmit={submit}>
         <label>
           {el.item.name}
@@ -96,7 +101,11 @@ export default function ItemPage() {
           </label>
           <label>
             {el.item.location}
-            <input value={form.location ?? ''} onChange={(e) => set({ location: e.target.value || null })} />
+            <input
+              value={form.location ?? ''}
+              placeholder={el.item.locationPlaceholder}
+              onChange={(e) => set({ location: e.target.value || null })}
+            />
           </label>
         </div>
         <label>
@@ -117,7 +126,7 @@ export default function ItemPage() {
           <button className="primary" type="submit">
             {el.common.save}
           </button>
-          <Link className="button" to="/inventory">
+          <Link className="button" to={back}>
             {el.common.cancel}
           </Link>
         </div>

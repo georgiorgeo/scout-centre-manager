@@ -9,4 +9,6 @@ public interface CentreMemberRepository extends JpaRepository<CentreMember, Cent
 
 	List<CentreMember> findByIdUserId(UUID userId);
 
+	List<CentreMember> findByIdCentreId(UUID centreId);
+
 }

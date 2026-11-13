@@ -58,6 +58,14 @@ export default function CountPage() {
         {el.counts.onlyUncounted}
       </label>
       {groups.length === 0 && <p className="notice">{el.counts.allCounted}</p>}
+      {!closed && (
+        <div className="add-during-count">
+          <p className="help">{el.counts.addItemHelp}</p>
+          <Link className="button" to={`/inventory/items/new?back=${encodeURIComponent(`/inventory/counts/${count.id}`)}`}>
+            + {el.counts.addItem}
+          </Link>
+        </div>
+      )}
 
       {groups.map(({ category, items: rows }) => (
         <section key={category.id} className="ledger counting">
@@ -107,7 +115,10 @@ function CountRow({ item, line, before, disabled, onRecord }: RowProps) {
   return (
     <li className={line ? 'counted' : undefined}>
       <div className="count-name">
-        <span className="ledger-name">{item.name}</span>
+        <span className="ledger-name">
+          {item.name}
+          {item.location && <small className="ledger-place">{item.location}</small>}
+        </span>
         {before != null && (
           <small>
             {el.counts.before}: {formatNumber(before)} {item.unit}
