@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import io.github.georgiorgeo.scoutcentre.common.ApiErrors;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -36,12 +37,17 @@ public class InventoryService {
 			boolean lendable, boolean archived, BigDecimal lastQuantity, String lastCountLabel, Instant updatedAt) {
 	}
 
-	public record UnitInput(@NotBlank String label, @NotNull UnitState state, LocalDate serviceDue,
-			LocalDate expiresOn, String notes) {
+	/** A piece of an item. {@code copies} is how many identical pieces the row stands for (default 1). */
+	public record UnitInput(String label, @NotNull UnitState state, LocalDate serviceDue, LocalDate expiresOn,
+			String notes, @Min(1) Integer copies, Integer position, UUID photoId) {
 	}
 
 	public record UnitView(UUID id, UUID itemId, String label, UnitState state, LocalDate serviceDue,
-			LocalDate expiresOn, String notes) {
+			LocalDate expiresOn, String notes, int copies, int position, UUID photoId) {
+	}
+
+	/** A picture already shrunk by the phone, as JPEG. */
+	public record PhotoInput(@NotNull byte[] fullImage, @NotNull byte[] thumbnail) {
 	}
 
 	public record Alert(UnitView unit, String itemName, List<String> reasons) {
@@ -50,11 +56,12 @@ public class InventoryService {
 	public record CountInput(@NotBlank String label, @NotNull LocalDate startedOn) {
 	}
 
-	public record LineInput(@NotNull UUID itemId, @NotNull @DecimalMin("0") BigDecimal quantity, String note,
-			@NotNull Instant countedAt) {
+	/** Counts the whole item, or with {@code unitId} one piece of it. */
+	public record LineInput(@NotNull UUID itemId, UUID unitId, @NotNull @DecimalMin("0") BigDecimal quantity,
+			String note, @NotNull Instant countedAt) {
 	}
 
-	public record LineView(UUID id, UUID itemId, BigDecimal quantity, String note, Instant countedAt,
+	public record LineView(UUID id, UUID itemId, UUID unitId, BigDecimal quantity, String note, Instant countedAt,
 			UUID countedBy) {
 	}
 
@@ -110,11 +117,23 @@ public class InventoryService {
 	@Transactional(readOnly = true)
 	public List<ItemView> listItems(UUID centreId) {
 		Map<UUID, LastCount> last = new HashMap<>();
+		// The latest count that has the item. Its quantity there is the sum of its lines,
+		// one per piece, each the most recently counted one.
 		jdbc.sql("""
-				select distinct on (l.item_id) l.item_id, l.quantity, c.label
-				from count_line l join stock_count c on c.id = l.count_id
-				where c.centre_id = :centreId
-				order by l.item_id, c.started_on desc, l.counted_at desc, l.recorded_at desc""")
+				with effective as (
+				    select distinct on (l.count_id, l.item_id, l.unit_id)
+				           l.count_id, l.item_id, l.quantity, l.counted_at
+				    from count_line l join stock_count c on c.id = l.count_id
+				    where c.centre_id = :centreId
+				    order by l.count_id, l.item_id, l.unit_id, l.counted_at desc, l.recorded_at desc),
+				per_count as (
+				    select e.item_id, c.label, c.started_on, sum(e.quantity) as quantity,
+				           max(e.counted_at) as last_at
+				    from effective e join stock_count c on c.id = e.count_id
+				    group by e.item_id, c.id, c.label, c.started_on)
+				select distinct on (item_id) item_id, quantity, label
+				from per_count
+				order by item_id, started_on desc, last_at desc""")
 			.param("centreId", centreId)
 			.query((rs, n) -> last.put(rs.getObject("item_id", UUID.class),
 					new LastCount(rs.getBigDecimal("quantity"), rs.getString("label"))))
@@ -173,20 +192,106 @@ public class InventoryService {
 		if (u.id != null && !u.itemId.equals(itemId)) {
 			throw ApiErrors.conflict("Id already in use");
 		}
+		if (in.photoId() != null && !photoExists(centreId, in.photoId())) {
+			throw ApiErrors.badRequest("Unknown photo");
+		}
+		UUID oldPhoto = u.photoId;
 		u.id = id;
 		u.itemId = itemId;
-		u.label = in.label().strip();
+		u.label = in.label() == null || in.label().isBlank() ? null : in.label().strip();
 		u.state = in.state();
 		u.serviceDue = in.serviceDue();
 		u.expiresOn = in.expiresOn();
 		u.notes = in.notes();
+		u.copies = in.copies() == null ? 1 : in.copies();
+		u.position = in.position() == null ? 0 : in.position();
+		u.photoId = in.photoId();
 		u.updatedAt = Instant.now();
-		return view(units.save(u));
+		ItemUnit saved = units.saveAndFlush(u);
+		// A replaced photo is no longer shown anywhere.
+		if (oldPhoto != null && !oldPhoto.equals(saved.photoId)) {
+			deletePhoto(oldPhoto);
+		}
+		return view(saved);
 	}
 
 	public void deleteUnit(UUID centreId, UUID itemId, UUID id) {
 		requireItem(centreId, itemId);
-		units.findById(id).filter(u -> u.itemId.equals(itemId)).ifPresent(units::delete);
+		units.findById(id).filter(u -> u.itemId.equals(itemId)).ifPresent(u -> {
+			units.delete(u);
+			units.flush();
+			if (u.photoId != null) {
+				deletePhoto(u.photoId);
+			}
+		});
+	}
+
+	// ---- photos ----
+
+	private static final int MAX_FULL_IMAGE = 2 * 1024 * 1024;
+
+	private static final int MAX_THUMBNAIL = 200 * 1024;
+
+	/** Stores a photo. Its id comes from the phone, so sending it again changes nothing. */
+	public void putPhoto(UUID centreId, UUID id, PhotoInput in) {
+		if (!isJpeg(in.fullImage()) || !isJpeg(in.thumbnail())) {
+			throw ApiErrors.badRequest("Photos must be JPEG");
+		}
+		if (in.fullImage().length > MAX_FULL_IMAGE || in.thumbnail().length > MAX_THUMBNAIL) {
+			throw ApiErrors.badRequest("Photo too large");
+		}
+		UUID owner = jdbc.sql("select centre_id from item_photo where id = :id")
+			.param("id", id)
+			.query(UUID.class)
+			.optional()
+			.orElse(null);
+		if (owner != null) {
+			if (!owner.equals(centreId)) {
+				throw ApiErrors.conflict("Id already in use");
+			}
+			return;
+		}
+		jdbc.sql("""
+				insert into item_photo (id, centre_id, full_image, thumbnail)
+				values (:id, :centreId, :full, :thumb)""")
+			.param("id", id)
+			.param("centreId", centreId)
+			.param("full", in.fullImage())
+			.param("thumb", in.thumbnail())
+			.update();
+	}
+
+	/** The photo's bytes, full size or thumbnail. */
+	@Transactional(readOnly = true)
+	public byte[] photo(UUID centreId, UUID id, boolean thumbnail) {
+		return jdbc.sql("select " + (thumbnail ? "thumbnail" : "full_image")
+				+ " from item_photo where id = :id and centre_id = :centreId")
+			.param("id", id)
+			.param("centreId", centreId)
+			.query(byte[].class)
+			.optional()
+			.orElseThrow(() -> ApiErrors.notFound("Photo"));
+	}
+
+	private boolean photoExists(UUID centreId, UUID id) {
+		return jdbc.sql("select count(*) from item_photo where id = :id and centre_id = :centreId")
+			.param("id", id)
+			.param("centreId", centreId)
+			.query(Long.class)
+			.single() > 0;
+	}
+
+	/** Removes a photo that no piece shows any more. */
+	private void deletePhoto(UUID id) {
+		jdbc.sql("""
+				delete from item_photo p
+				where p.id = :id and not exists (select 1 from item_unit u where u.photo_id = p.id)""")
+			.param("id", id)
+			.update();
+	}
+
+	private static boolean isJpeg(byte[] bytes) {
+		return bytes.length > 3 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8;
 	}
 
 	/** Units that are not usable, or whose service or expiry date falls on or before the limit. */
@@ -261,10 +366,14 @@ public class InventoryService {
 			throw ApiErrors.conflict("Count is closed");
 		}
 		requireItem(centreId, in.itemId());
+		if (in.unitId() != null && units.findById(in.unitId()).filter(u -> u.itemId.equals(in.itemId())).isEmpty()) {
+			throw ApiErrors.badRequest("Unknown piece");
+		}
 		CountLine l = new CountLine();
 		l.id = lineId;
 		l.countId = countId;
 		l.itemId = in.itemId();
+		l.unitId = in.unitId();
 		l.quantity = in.quantity();
 		l.note = in.note();
 		l.countedBy = userId;
@@ -292,7 +401,8 @@ public class InventoryService {
 	}
 
 	private UnitView view(ItemUnit u) {
-		return new UnitView(u.id, u.itemId, u.label, u.state, u.serviceDue, u.expiresOn, u.notes);
+		return new UnitView(u.id, u.itemId, u.label, u.state, u.serviceDue, u.expiresOn, u.notes, u.copies,
+				u.position, u.photoId);
 	}
 
 	private CountView view(StockCount c, List<LineView> lineViews) {
@@ -300,7 +410,7 @@ public class InventoryService {
 	}
 
 	private LineView view(CountLine l) {
-		return new LineView(l.id, l.itemId, l.quantity, l.note, l.countedAt, l.countedBy);
+		return new LineView(l.id, l.itemId, l.unitId, l.quantity, l.note, l.countedAt, l.countedBy);
 	}
 
 }

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useCentre } from '../App'
 import { today } from '../api'
 import { el, formatDate, formatNumber } from '../el'
-import { groupByCategory, needingAttention, useInventory, type Attention } from './data'
+import type { Item, Unit } from '../types'
+import { groupByCategory, needingAttention, pieceName, piecesOf, placeholderCount, useInventory, type Attention } from './data'
 import PhotoSlot from './PhotoSlot'
 
 export default function InventoryPage() {
@@ -38,7 +39,7 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      {attention.length > 0 && <AttentionList entries={attention} />}
+      {attention.length > 0 && <AttentionList entries={attention} units={units ?? []} />}
 
       {items.length === 0 ? (
         <div className="empty">
@@ -68,9 +69,31 @@ export default function InventoryPage() {
               <h2>{category.name}</h2>
               <ul>
                 {rows.map((item) => (
-                  <li key={item.id} className={item.archived ? 'archived' : undefined}>
+                  <ItemRow key={item.id} base={base} item={item} pieces={piecesOf(units, item.id)} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          <p className="footnote">
+            <Link to="/inventory/import">{el.inventory.importExcel}</Link>
+          </p>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * One item. With a single kind of piece its photo sits on the item's line; with more,
+ * each piece gets its own line underneath, so every real object can be matched to a photo.
+ */
+function ItemRow({ base, item, pieces }: { base: string; item: Item; pieces: Unit[] }) {
+  const empty = placeholderCount(item, pieces)
+  const single = pieces.length <= 1 && empty === 0
+  return (
+                  <li className={item.archived ? 'archived' : undefined}>
                     <Link to={`/inventory/items/${item.id}`}>
-                      <PhotoSlot />
+                      {single && <PhotoSlot base={base} photoId={pieces[0]?.photoId ?? null} />}
                       <span className="ledger-name">
                         {item.name}
                         <small className="ledger-place">{item.location ?? el.inventory.noLocation}</small>
@@ -86,21 +109,28 @@ export default function InventoryPage() {
                         )}
                       </span>
                     </Link>
+                    {!single && (
+                      <ul className="pieces">
+                        {pieces.map((piece) => (
+                          <li key={piece.id}>
+                            <PhotoSlot base={base} photoId={piece.photoId} name={pieceName(piece, pieces)} />
+                            <span className={piece.label ? undefined : 'muted'}>{pieceName(piece, pieces)}</span>
+                            <span className="piece-count">×{piece.copies}</span>
+                          </li>
+                        ))}
+                        {empty > 0 && (
+                          <li>
+                            <PhotoSlot base={base} photoId={null} />
+                            <span className="muted">{el.item.placeholders(empty)}</span>
+                          </li>
+                        )}
+                      </ul>
+                    )}
                   </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <p className="footnote">
-            <Link to="/inventory/import">{el.inventory.importExcel}</Link>
-          </p>
-        </>
-      )}
-    </>
   )
 }
 
-function AttentionList({ entries }: { entries: Attention[] }) {
+function AttentionList({ entries, units }: { entries: Attention[]; units: Unit[] }) {
   const [open, setOpen] = useState(false)
   return (
     <section className="attention">
@@ -113,7 +143,7 @@ function AttentionList({ entries }: { entries: Attention[] }) {
             <li key={unit.id}>
               <Link to={`/inventory/items/${item.id}`}>
                 <span>
-                  {item.name}, {unit.label}
+                  {item.name}, {pieceName(unit, piecesOf(units, item.id))}
                 </span>
                 <span className="attention-why">
                   {reasons

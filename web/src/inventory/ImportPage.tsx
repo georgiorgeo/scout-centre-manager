@@ -73,7 +73,7 @@ export default function ImportPage() {
       await saveItem(base, item)
       for (const c of sheet.counts) {
         const quantity = row.quantities[c.index]
-        if (quantity != null) await recordLine(base, counts[c.index], item, quantity, row.notes[c.index])
+        if (quantity != null) await recordLine(base, counts[c.index], item, null, quantity, row.notes[c.index])
       }
       setProgress({ done: ++done, total: sheet.items.length })
     }

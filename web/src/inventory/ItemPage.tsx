@@ -4,7 +4,8 @@ import { useCentre } from '../App'
 import { newId } from '../api'
 import { el } from '../el'
 import type { Item, Unit, UnitState } from '../types'
-import { deleteUnit, saveCategory, saveItem, saveUnit, useInventory } from './data'
+import { deleteUnit, pieceName, piecesOf, placeholderCount, saveCategory, saveItem, saveUnit, useInventory } from './data'
+import { addPhoto } from './photos'
 import PhotoSlot from './PhotoSlot'
 
 const NEW_CATEGORY = '__new__'
@@ -71,7 +72,6 @@ export default function ItemPage() {
         <Link to={back}>{back === '/inventory' ? el.inventory.title : el.counts.title}</Link>
       </p>
       <h1>{isNew ? el.item.newTitle : form.name}</h1>
-      <PhotoSlot large />
       <form className="form" onSubmit={submit}>
         <label>
           {el.item.name}
@@ -136,7 +136,7 @@ export default function ItemPage() {
         <h2>{el.item.units}</h2>
         <p className="help">{el.item.unitsHelp}</p>
         {saved ? (
-          <Units base={base} itemId={form.id} units={(units ?? []).filter((u) => u.itemId === form.id)} />
+          <Pieces base={base} item={items.find((i) => i.id === form.id)!} pieces={piecesOf(units, form.id)} />
         ) : (
           <p className="notice">{el.item.saveFirst}</p>
         )}
@@ -145,59 +145,141 @@ export default function ItemPage() {
   )
 }
 
-function Units({ base, itemId, units }: { base: string; itemId: string; units: Unit[] }) {
-  const add = () =>
-    saveUnit(base, {
-      id: newId(),
-      itemId,
-      label: String(units.length + 1),
-      state: 'OK',
-      serviceDue: null,
-      expiresOn: null,
-      notes: null,
-    })
+/** Photographs a piece, saying so if the picture could not be read. */
+async function withPhoto(base: string, file: File, save: (photoId: string) => Promise<void>) {
+  let photoId: string
+  try {
+    photoId = await addPhoto(base, file)
+  } catch {
+    window.alert(el.photo.failed)
+    return
+  }
+  await save(photoId)
+}
+
+function Pieces({ base, item, pieces }: { base: string; item: Item; pieces: Unit[] }) {
+  const empty = placeholderCount(item, pieces)
+  const nextPosition = Math.max(-1, ...pieces.map((p) => p.position)) + 1
+  const newPiece = (photoId: string | null): Unit => ({
+    id: newId(),
+    itemId: item.id,
+    label: null,
+    state: 'OK',
+    serviceDue: null,
+    expiresOn: null,
+    notes: null,
+    copies: 1,
+    position: nextPosition,
+    photoId,
+  })
+  const addWithPhoto = (file: File) => withPhoto(base, file, (photoId) => saveUnit(base, newPiece(photoId)))
+  // Show a handful of empty slots; the number says how many there are in all.
+  const shown = Math.min(empty, 6)
 
   return (
     <>
-      {units.map((unit) => (
-        <UnitRow key={unit.id} base={base} unit={unit} />
+      {pieces.map((piece) => (
+        <PieceRow key={piece.id} base={base} piece={piece} name={pieceName(piece, pieces)} rest={empty} />
       ))}
-      <button onClick={add}>{el.item.addUnit}</button>
+      {empty > 0 && (
+        <div className="placeholders">
+          <p>
+            <b>{el.item.placeholders(empty)}</b>
+          </p>
+          <p className="help">{el.item.placeholdersHelp}</p>
+          <div className="placeholder-slots">
+            {Array.from({ length: shown }, (_, k) => (
+              <PhotoSlot key={k} base={base} photoId={null} onPick={addWithPhoto} />
+            ))}
+            {empty > shown && <span className="placeholder-more">{el.item.moreSlots(empty - shown)}</span>}
+          </div>
+        </div>
+      )}
+      <button onClick={() => saveUnit(base, newPiece(null))}>{el.item.addUnit}</button>
     </>
   )
 }
 
-function UnitRow({ base, unit }: { base: string; unit: Unit }) {
-  const [label, setLabel] = useState(unit.label)
-  const save = (patch: Partial<Unit>) => saveUnit(base, { ...unit, label: label.trim() || unit.label, ...patch })
+function PieceRow({ base, piece, name, rest }: { base: string; piece: Unit; name: string; rest: number }) {
+  const [label, setLabel] = useState(piece.label ?? '')
+  const tracked = piece.state !== 'OK' || piece.serviceDue != null || piece.expiresOn != null
+  const [details, setDetails] = useState(tracked)
+  const save = (patch: Partial<Unit>) => saveUnit(base, { ...piece, label: label.trim() || null, ...patch })
+  const pick = (file: File) => withPhoto(base, file, (photoId) => save({ photoId }))
 
   return (
-    <fieldset className="unit">
-      <label>
-        {el.item.unitLabel}
-        <input value={label} onChange={(e) => setLabel(e.target.value)} onBlur={() => label !== unit.label && save({})} />
-      </label>
-      <label>
-        {el.item.unitState}
-        <select value={unit.state} onChange={(e) => save({ state: e.target.value as UnitState })}>
-          {(Object.keys(el.unitState) as UnitState[]).map((s) => (
-            <option key={s} value={s}>
-              {el.unitState[s]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {el.item.serviceDue}
-        <input type="date" value={unit.serviceDue ?? ''} onChange={(e) => save({ serviceDue: e.target.value || null })} />
-      </label>
-      <label>
-        {el.item.expiresOn}
-        <input type="date" value={unit.expiresOn ?? ''} onChange={(e) => save({ expiresOn: e.target.value || null })} />
-      </label>
-      <button className="quiet danger" onClick={() => deleteUnit(base, unit)}>
-        {el.common.remove}
-      </button>
+    <fieldset className="piece">
+      <PhotoSlot base={base} photoId={piece.photoId} name={name} onPick={pick} />
+      <div className="piece-body">
+        <label>
+          {el.item.unitLabel}
+          <input
+            value={label}
+            placeholder={el.item.unitLabelPlaceholder}
+            onChange={(e) => setLabel(e.target.value)}
+            onBlur={() => (label.trim() || null) !== piece.label && save({})}
+          />
+        </label>
+        <div className="piece-copies">
+          <span>{el.item.copies}</span>
+          <div className="stepper">
+            <button
+              type="button"
+              disabled={piece.copies <= 1}
+              onClick={() => save({ copies: piece.copies - 1 })}
+              aria-label={el.item.fewerCopies}
+            >
+              −
+            </button>
+            <output>×{piece.copies}</output>
+            <button type="button" onClick={() => save({ copies: piece.copies + 1 })} aria-label={el.item.moreCopies}>
+              +
+            </button>
+          </div>
+          {rest > 0 && (
+            <button type="button" className="quiet" onClick={() => save({ copies: piece.copies + rest })}>
+              {el.item.restSame(rest)}
+            </button>
+          )}
+        </div>
+        {details ? (
+          <div className="piece-details">
+            <label>
+              {el.item.unitState}
+              <select value={piece.state} onChange={(e) => save({ state: e.target.value as UnitState })}>
+                {(Object.keys(el.unitState) as UnitState[]).map((s) => (
+                  <option key={s} value={s}>
+                    {el.unitState[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {el.item.serviceDue}
+              <input
+                type="date"
+                value={piece.serviceDue ?? ''}
+                onChange={(e) => save({ serviceDue: e.target.value || null })}
+              />
+            </label>
+            <label>
+              {el.item.expiresOn}
+              <input
+                type="date"
+                value={piece.expiresOn ?? ''}
+                onChange={(e) => save({ expiresOn: e.target.value || null })}
+              />
+            </label>
+          </div>
+        ) : (
+          <button type="button" className="quiet" onClick={() => setDetails(true)}>
+            {el.item.details}
+          </button>
+        )}
+        <button type="button" className="quiet danger" onClick={() => deleteUnit(base, piece)}>
+          {el.common.remove}
+        </button>
+      </div>
     </fieldset>
   )
 }

@@ -1,5 +1,6 @@
 package io.github.georgiorgeo.scoutcentre.inventory;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -13,12 +14,16 @@ import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.ItemInput;
 import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.ItemView;
 import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.LineInput;
 import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.LineView;
+import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.PhotoInput;
 import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.UnitInput;
 import io.github.georgiorgeo.scoutcentre.inventory.InventoryService.UnitView;
 import io.github.georgiorgeo.scoutcentre.security.CentreAccess;
 import jakarta.validation.Valid;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -81,6 +86,30 @@ class InventoryController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteUnit(@PathVariable UUID centreId, @PathVariable UUID itemId, @PathVariable UUID id) {
 		inventory.deleteUnit(centreId, itemId, id);
+	}
+
+	@PutMapping("/photos/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void putPhoto(@PathVariable UUID centreId, @PathVariable UUID id, @Valid @RequestBody PhotoInput in) {
+		inventory.putPhoto(centreId, id, in);
+	}
+
+	@GetMapping("/photos/{id}")
+	ResponseEntity<byte[]> photo(@PathVariable UUID centreId, @PathVariable UUID id) {
+		return jpeg(inventory.photo(centreId, id, false));
+	}
+
+	@GetMapping("/photos/{id}/thumbnail")
+	ResponseEntity<byte[]> thumbnail(@PathVariable UUID centreId, @PathVariable UUID id) {
+		return jpeg(inventory.photo(centreId, id, true));
+	}
+
+	/** A photo never changes once stored (a new picture gets a new id), so browsers may keep it. */
+	private static ResponseEntity<byte[]> jpeg(byte[] bytes) {
+		return ResponseEntity.ok()
+			.contentType(MediaType.IMAGE_JPEG)
+			.cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable())
+			.body(bytes);
 	}
 
 	@GetMapping("/alerts")

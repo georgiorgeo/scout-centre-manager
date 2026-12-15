@@ -24,7 +24,7 @@ interface ItemUnitRepository extends JpaRepository<ItemUnit, UUID> {
 	@Query("""
 			select u from ItemUnit u, Item i
 			where u.itemId = i.id and i.centreId = :centreId
-			order by i.name, u.label""")
+			order by i.name, u.position, u.label""")
 	List<ItemUnit> findByCentre(UUID centreId);
 
 	@Query("""
@@ -45,11 +45,11 @@ interface StockCountRepository extends JpaRepository<StockCount, UUID> {
 
 interface CountLineRepository extends JpaRepository<CountLine, UUID> {
 
-	/** One line per item: the most recently counted one. */
+	/** One line per item, or per piece of an item: the most recently counted one. */
 	@Query(value = """
-			select distinct on (item_id) * from count_line
+			select distinct on (item_id, unit_id) * from count_line
 			where count_id = :countId
-			order by item_id, counted_at desc, recorded_at desc""", nativeQuery = true)
+			order by item_id, unit_id, counted_at desc, recorded_at desc""", nativeQuery = true)
 	List<CountLine> findEffective(UUID countId);
 
 }

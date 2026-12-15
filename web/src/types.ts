@@ -50,14 +50,18 @@ export interface Item {
 
 export type UnitState = 'OK' | 'EMPTY' | 'BROKEN' | 'MISSING'
 
+/** A piece of an item: one thing that looks different, or several identical ones (copies). */
 export interface Unit {
   id: string
   itemId: string
-  label: string
+  label: string | null
   state: UnitState
   serviceDue: string | null
   expiresOn: string | null
   notes: string | null
+  copies: number
+  position: number
+  photoId: string | null
 }
 
 export interface Alert {
@@ -69,6 +73,8 @@ export interface Alert {
 export interface CountLine {
   id: string
   itemId: string
+  /** The piece counted, or null for the whole item (or what has no row of its own). */
+  unitId: string | null
   quantity: number
   note: string | null
   countedAt: string

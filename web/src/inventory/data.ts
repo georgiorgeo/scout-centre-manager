@@ -1,6 +1,7 @@
 // Inventory lists and changes. Everything here works without signal: see offline.ts.
 
 import { newId } from '../api'
+import { el } from '../el'
 import { change, remove, upsert, useList } from '../offline'
 import type { Category, Count, CountLine, Item, Unit } from '../types'
 
@@ -55,6 +56,9 @@ export function saveUnit(base: string, unit: Unit) {
     serviceDue: unit.serviceDue,
     expiresOn: unit.expiresOn,
     notes: unit.notes,
+    copies: unit.copies,
+    position: unit.position,
+    photoId: unit.photoId,
   }
   return change('PUT', `${u.items}/${unit.itemId}/units/${unit.id}`, body, [{ list: u.units, apply: upsert(unit) }])
 }
@@ -84,25 +88,57 @@ export function setCountClosed(base: string, count: Count, closed: boolean) {
   ])
 }
 
-/** Records what was counted for one item. A later line for the same item replaces the earlier one. */
-export function recordLine(base: string, count: Count, item: Item, quantity: number, note: string | null) {
+/**
+ * Records what was counted for one item, or for one piece of it (unitId). A later line
+ * for the same item and piece replaces the earlier one; the item's total is the sum.
+ */
+export function recordLine(
+  base: string,
+  count: Count,
+  item: Item,
+  unitId: string | null,
+  quantity: number,
+  note: string | null,
+) {
   const u = urls(base)
-  const line: CountLine = { id: newId(), itemId: item.id, quantity, note, countedAt: new Date().toISOString() }
-  const body = { itemId: line.itemId, quantity, note, countedAt: line.countedAt }
+  const line: CountLine = { id: newId(), itemId: item.id, unitId, quantity, note, countedAt: new Date().toISOString() }
+  const body = { itemId: line.itemId, unitId, quantity, note, countedAt: line.countedAt }
+  let total = quantity
   return change('PUT', `${u.count(count.id)}/lines/${line.id}`, body, [
     {
       list: u.count(count.id),
       apply: (old: Count | undefined) => {
         const current = old ?? count
-        return { ...current, lines: [...current.lines.filter((l) => l.itemId !== item.id), line] }
+        const lines = [...current.lines.filter((l) => !(l.itemId === item.id && (l.unitId ?? null) === unitId)), line]
+        total = lines.filter((l) => l.itemId === item.id).reduce((sum, l) => sum + l.quantity, 0)
+        return { ...current, lines }
       },
     },
     {
       list: u.items,
       apply: (old: Item[] | undefined) =>
-        (old ?? []).map((i) => (i.id === item.id ? { ...i, lastQuantity: quantity, lastCountLabel: count.label } : i)),
+        (old ?? []).map((i) => (i.id === item.id ? { ...i, lastQuantity: total, lastCountLabel: count.label } : i)),
     },
   ])
+}
+
+/** An item's pieces in their order. */
+export function piecesOf(units: Unit[] | undefined, itemId: string): Unit[] {
+  return (units ?? []).filter((u) => u.itemId === itemId).sort((a, b) => a.position - b.position)
+}
+
+/**
+ * How many pieces the last count found beyond those with a row: each is an empty
+ * photo slot until it gets its own row or is folded into an identical one.
+ */
+export function placeholderCount(item: Item, pieces: Unit[]): number {
+  const known = pieces.reduce((sum, p) => sum + p.copies, 0)
+  return Math.max(0, Math.floor(item.lastQuantity ?? 0) - known)
+}
+
+/** The piece's description, or its number in the item's list. */
+export function pieceName(piece: Unit, pieces: Unit[]): string {
+  return piece.label || el.item.pieceName(pieces.indexOf(piece) + 1)
 }
 
 export interface Attention {

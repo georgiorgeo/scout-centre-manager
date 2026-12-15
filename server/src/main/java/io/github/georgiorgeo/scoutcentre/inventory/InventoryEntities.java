@@ -80,6 +80,12 @@ class ItemUnit {
 
 	String notes;
 
+	int copies;
+
+	int position;
+
+	UUID photoId;
+
 	Instant updatedAt;
 
 }
@@ -109,6 +115,8 @@ class CountLine {
 	UUID countId;
 
 	UUID itemId;
+
+	UUID unitId;
 
 	BigDecimal quantity;
 

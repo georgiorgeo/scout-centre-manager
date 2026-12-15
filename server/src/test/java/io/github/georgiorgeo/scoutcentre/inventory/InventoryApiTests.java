@@ -140,4 +140,75 @@ class InventoryApiTests extends ApiTestBase {
 		getAs(leader, inv() + "/items").andExpect(jsonPath("$[0].archived").value(true));
 	}
 
+	@Test
+	void piecesAreCountedOneByOneAndTheItemTotalIsTheirSum() throws Exception {
+		createItem();
+		UUID black = UUID.randomUUID();
+		UUID red = UUID.randomUUID();
+		String units = inv() + "/items/" + item + "/units/";
+		putAs(leader, units + black, """
+				{"label": "μαύρη", "state": "OK", "copies": 1, "position": 0}""").andExpect(status().isOk());
+		// Two that look the same share a row.
+		putAs(leader, units + red, """
+				{"state": "OK", "copies": 2, "position": 1}""").andExpect(status().isOk())
+			.andExpect(jsonPath("$.label").doesNotExist())
+			.andExpect(jsonPath("$.copies").value(2));
+		putAs(leader, units + UUID.randomUUID(), """
+				{"state": "OK", "copies": 0}""").andExpect(status().isBadRequest());
+
+		putAs(leader, inv() + "/counts/" + count, """
+				{"label": "2026", "startedOn": "2026-05-01"}""");
+		String lines = inv() + "/counts/" + count + "/lines/";
+		putAs(leader, lines + UUID.randomUUID(), pieceLine(black, "1", "2026-05-01T10:00:00Z"))
+			.andExpect(status().isOk());
+		putAs(leader, lines + UUID.randomUUID(), pieceLine(red, "2", "2026-05-01T10:01:00Z"))
+			.andExpect(status().isOk());
+		// Counted again: one of the red ones is missing.
+		putAs(coManager, lines + UUID.randomUUID(), pieceLine(red, "1", "2026-05-01T11:00:00Z"))
+			.andExpect(status().isOk());
+		putAs(leader, lines + UUID.randomUUID(), pieceLine(UUID.randomUUID(), "1", "2026-05-01T11:00:00Z"))
+			.andExpect(status().isBadRequest());
+
+		getAs(leader, inv() + "/counts/" + count).andExpect(jsonPath("$.lines", hasSize(2)));
+		getAs(leader, inv() + "/items").andExpect(jsonPath("$[0].lastQuantity").value(2));
+	}
+
+	@Test
+	void photoIsStoredOnceShownToMembersAndRemovedWithItsPiece() throws Exception {
+		createItem();
+		UUID photo = UUID.randomUUID();
+		String photos = inv() + "/photos/";
+		// Smallest bytes that pass as JPEG.
+		String jpeg = "\"/9j/4AAQ\"";
+		String body = """
+				{"fullImage": %s, "thumbnail": %s}""".formatted(jpeg, jpeg);
+		putAs(leader, photos + photo, body).andExpect(status().isNoContent());
+		putAs(leader, photos + photo, body).andExpect(status().isNoContent());
+		putAs(leader, photos + UUID.randomUUID(), """
+				{"fullImage": "aGVsbG8=", "thumbnail": "aGVsbG8="}""").andExpect(status().isBadRequest());
+
+		getAs(coManager, photos + photo + "/thumbnail").andExpect(status().isOk())
+			.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+				.contentType("image/jpeg"));
+		getAs(outsider, photos + photo).andExpect(status().isForbidden());
+
+		UUID piece = UUID.randomUUID();
+		String units = inv() + "/items/" + item + "/units/";
+		putAs(leader, units + piece, """
+				{"state": "OK", "photoId": "%s"}""".formatted(UUID.randomUUID())).andExpect(status().isBadRequest());
+		putAs(leader, units + piece, """
+				{"state": "OK", "photoId": "%s"}""".formatted(photo)).andExpect(jsonPath("$.photoId").value(photo.toString()));
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(units + piece)
+			.with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(leader))
+			.with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
+			.andExpect(status().isNoContent());
+		getAs(leader, photos + photo).andExpect(status().isNotFound());
+	}
+
+	private String pieceLine(UUID unit, String quantity, String countedAt) {
+		return """
+				{"itemId": "%s", "unitId": "%s", "quantity": %s, "countedAt": "%s"}""".formatted(item, unit, quantity,
+				countedAt);
+	}
+
 }

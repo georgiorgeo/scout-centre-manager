@@ -686,22 +686,216 @@ progress {
   border-style: dashed;
 }
 
-/* ---- individually tracked units ---- */
+/* ---- pieces of an item: one row per thing that looks different ---- */
 
 .units {
   margin-top: 2rem;
 }
 
-.unit {
+.piece {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.75rem;
-  align-items: end;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.75rem 1rem;
+  align-items: start;
   border: 1.5px solid var(--rule);
   border-radius: 0.75rem;
   background: var(--sheet);
   padding: 1rem;
   margin: 0 0 0.75rem;
+}
+
+.piece > .photo-slot {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.piece-body {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.piece-body > label {
+  justify-self: stretch;
+}
+
+.piece-copies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.piece-copies .stepper {
+  grid-template-columns: 2.75rem 3.5rem 2.75rem;
+}
+
+.piece-copies .stepper button {
+  min-height: 2.75rem;
+}
+
+.piece-copies output {
+  display: grid;
+  place-items: center;
+  font-size: var(--step-1);
+  font-weight: 680;
+}
+
+.piece-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  justify-self: stretch;
+}
+
+.placeholders {
+  border: 1.5px dashed var(--rule);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.placeholders p {
+  margin: 0 0 0.5rem;
+}
+
+.placeholder-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.placeholder-slots .photo-slot {
+  width: 4rem;
+  height: 4rem;
+}
+
+.placeholder-more {
+  color: var(--muted);
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+/* pieces listed under their item, in the inventory and in a count */
+
+.ledger .pieces {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0 0 0 0.75rem;
+  border-left: 2px solid var(--rule);
+}
+
+.ledger .pieces li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  border-bottom: none;
+}
+
+.ledger .pieces li > span:first-of-type {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.piece-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.counting li.pieced {
+  display: block;
+}
+
+.counting li.pieced > .count-name {
+  margin-bottom: 0.4rem;
+}
+
+.counting .pieces li,
+.counting li:has(> .photo-slot) {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'photo name name' 'photo note stepper';
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0 0.6rem 0.5rem;
+  border-left: 5px solid transparent;
+}
+
+.counting .pieces li.counted {
+  border-left-color: var(--fir);
+  background: linear-gradient(to right, var(--fir-soft), transparent 40%);
+}
+
+.counting .pieces .photo-slot {
+  grid-area: photo;
+  align-self: start;
+  width: 4rem;
+  height: 4rem;
+}
+
+@media (max-width: 30rem) {
+  .counting .pieces li {
+    grid-template-columns: auto 1fr;
+    grid-template-areas: 'photo name' 'photo stepper' 'note note';
+  }
+
+  .counting .pieces .stepper {
+    justify-self: start;
+  }
+}
+
+/* ---- photos ---- */
+
+button.photo-slot.filled {
+  padding: 0;
+  overflow: hidden;
+  border-style: solid;
+  cursor: zoom-in;
+}
+
+.photo-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+label.photo-slot.pick {
+  cursor: pointer;
+  color: var(--fir);
+  border-color: var(--fir);
+}
+
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 1rem;
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  background: rgb(10 15 12 / 0.92);
+}
+
+.photo-viewer img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.photo-viewer-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
 }
 
 /* ---- settings ---- */

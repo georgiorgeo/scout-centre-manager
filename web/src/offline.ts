@@ -27,10 +27,14 @@ export interface Rejected {
 let dbPromise: Promise<IDBPDatabase> | undefined
 
 function db() {
-  dbPromise ??= openDB('scout-centre', 1, {
-    upgrade(d) {
-      d.createObjectStore('lists')
-      d.createObjectStore('queue', { keyPath: 'key', autoIncrement: true })
+  dbPromise ??= openDB('scout-centre', 2, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        d.createObjectStore('lists')
+        d.createObjectStore('queue', { keyPath: 'key', autoIncrement: true })
+      }
+      // Photo thumbnails by photo id, so pieces can be recognised without signal.
+      if (oldVersion < 2) d.createObjectStore('thumbnails')
     },
   })
   return dbPromise
@@ -142,6 +146,28 @@ async function send() {
     await d.delete('queue', next.key!)
   }
   setStatus({ waiting: await d.count('queue') })
+}
+
+// ---- photo thumbnails ----
+
+export async function saveThumbnail(id: string, thumbnail: Blob) {
+  await (await db()).put('thumbnails', thumbnail, id)
+}
+
+/** The thumbnail from the device, else from the server (and then kept on the device). */
+export async function thumbnail(id: string, url: string): Promise<Blob | undefined> {
+  const d = await db()
+  const saved = (await d.get('thumbnails', id)) as Blob | undefined
+  if (saved) return saved
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' })
+    if (!res.ok) return undefined
+    const blob = await res.blob()
+    await d.put('thumbnails', blob, id)
+    return blob
+  } catch {
+    return undefined
+  }
 }
 
 // ---- React ----
